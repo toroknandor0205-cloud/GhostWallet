@@ -22,45 +22,26 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.ghostwallet.app.data.RepoHolder
-import com.ghostwallet.app.data.model.TxStatus
 import com.ghostwallet.app.data.model.TxType
 import com.ghostwallet.app.ui.components.GhostCard
 import com.ghostwallet.app.ui.components.formatUsd
 import com.ghostwallet.app.ui.theme.GhostPrimaryText
 import com.ghostwallet.app.ui.theme.GhostSecondaryText
 import com.ghostwallet.app.ui.theme.GhostSuccess
-import com.ghostwallet.app.ui.theme.GhostError
-import com.ghostwallet.app.ui.theme.GhostWarning
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 @Composable
 fun TransactionDetailScreen(txId: String, navController: NavController) {
-    val repo = RepoHolder.repository
-    val tx = repo.transactionById(txId)
-
-    if (tx == null) {
-        Column(Modifier = Modifier.fillMaxSize().padding(20.dp)) {
-            Text("Transaction not found", color = GhostSecondaryText)
-        }
-        return
-    }
-
-    val dateFmt = SimpleDateFormat("MMM d, yyyy · HH:mm", Locale.getDefault())
-    val isIncoming = tx.type == TxType.RECEIVE || tx.type == TxType.ADD_FUNDS
-    val statusColor = when (tx.status) {
-        TxStatus.COMPLETED -> GhostSuccess
-        TxStatus.PENDING -> GhostWarning
-        TxStatus.FAILED -> GhostError
-    }
+    val tx = RepoHolder.repository.transactionById(txId)
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp)
-            .padding(top = 8.dp, bottom = 32.dp)
+            .padding(top = 8.dp, bottom = 24.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { navController.popBackStack() }) {
@@ -69,28 +50,36 @@ fun TransactionDetailScreen(txId: String, navController: NavController) {
             Text("Transaction", color = GhostPrimaryText, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
-
-        GhostCard(modifier = Modifier.fillMaxWidth()) {
-            Column {
-                DetailRow("Type", tx.type.name.lowercase().replaceFirstChar { it.uppercase() })
-                DetailRow("Status", tx.status.name.lowercase().replaceFirstChar { it.uppercase() }, statusColor)
-                DetailRow("Asset", tx.assetTicker)
-                DetailRow(
-                    "Amount",
-                    "${if (isIncoming) "+" else "-"}${String.format("%.6f", tx.amount)} ${tx.assetTicker}"
-                )
-                DetailRow("USD value", formatUsd(tx.amountUsd))
-                DetailRow("Counterparty", tx.counterparty)
-                DetailRow("Date", dateFmt.format(Date(tx.timestamp)))
-                DetailRow("Reference", tx.reference)
-            }
+        if (tx == null) {
+            Spacer(modifier = Modifier.height(40.dp))
+            Text("Not found", color = GhostSecondaryText)
+            return
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
+        GhostCard(modifier = Modifier.fillMaxWidth()) {
+            Column {
+                DetailRow("Type", tx.type.name.lowercase().replaceFirstChar { it.uppercase() })
+                DetailRow(
+                    "Amount",
+                    "${if (tx.type == TxType.SEND) "-" else "+"}${String.format("%.6f", tx.amount)} ${tx.assetTicker}"
+                )
+                DetailRow("USD value", formatUsd(tx.amountUsd))
+                DetailRow("Counterparty", tx.counterparty)
+                DetailRow(
+                    "Date",
+                    SimpleDateFormat("MMM d, yyyy · HH:mm", Locale.US).format(Date(tx.timestamp))
+                )
+                DetailRow("Status", tx.status.name.lowercase().replaceFirstChar { it.uppercase() })
+                DetailRow("Reference", tx.reference)
+                DetailRow("ID", tx.id)
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
         Text(
-            text = "This is a simulated transaction. No real funds were moved.",
+            text = "Simulated transaction — for demonstration only",
             color = GhostSecondaryText,
             fontSize = 12.sp
         )
@@ -98,14 +87,9 @@ fun TransactionDetailScreen(txId: String, navController: NavController) {
 }
 
 @Composable
-private fun DetailRow(label: String, value: String, valueColor: androidx.compose.ui.graphics.Color = GhostPrimaryText) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 10.dp),
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween
-    ) {
-        Text(label, color = GhostSecondaryText, fontSize = 14.sp)
-        Text(value, color = valueColor, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+private fun DetailRow(label: String, value: String) {
+    Column(modifier = Modifier.padding(vertical = 8.dp)) {
+        Text(label, color = GhostSecondaryText, fontSize = 12.sp)
+        Text(value, color = GhostPrimaryText, fontSize = 15.sp, fontWeight = FontWeight.Medium)
     }
 }

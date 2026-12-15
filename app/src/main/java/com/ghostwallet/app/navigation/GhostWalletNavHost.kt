@@ -54,13 +54,16 @@ private val bottomNavItems = listOf(
     BottomNavItem(NavDestination.PROFILE, Icons.Outlined.Person)
 )
 
+private val hideBottomBarRoutes = setOf(
+    "send", "receive"
+)
+
 @Composable
 fun GhostWalletNavHost() {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
-    val currentDestination = navBackStackEntry?.destination
-    val route = currentDestination?.route
-    val showBottomBar = route in bottomNavItems.map { it.destination.route }
+    val currentRoute = navBackStackEntry?.destination?.route
+    val showBottomBar = currentRoute in bottomNavItems.map { it.destination.route }
 
     Scaffold(
         containerColor = GhostBackground,
@@ -72,7 +75,7 @@ fun GhostWalletNavHost() {
                     contentColor = GhostPrimaryText
                 ) {
                     bottomNavItems.forEach { item ->
-                        val selected = currentDestination?.hierarchy?.any {
+                        val selected = navBackStackEntry?.destination?.hierarchy?.any {
                             it.route == item.destination.route
                         } == true
 
@@ -119,15 +122,15 @@ fun GhostWalletNavHost() {
             composable(
                 "asset/{assetId}",
                 arguments = listOf(navArgument("assetId") { type = NavType.StringType })
-            ) { backStack ->
-                val id = backStack.arguments?.getString("assetId") ?: return@composable
+            ) { entry ->
+                val id = entry.arguments?.getString("assetId") ?: return@composable
                 AssetDetailScreen(id, navController)
             }
             composable(
                 "tx/{txId}",
                 arguments = listOf(navArgument("txId") { type = NavType.StringType })
-            ) { backStack ->
-                val id = backStack.arguments?.getString("txId") ?: return@composable
+            ) { entry ->
+                val id = entry.arguments?.getString("txId") ?: return@composable
                 TransactionDetailScreen(id, navController)
             }
         }

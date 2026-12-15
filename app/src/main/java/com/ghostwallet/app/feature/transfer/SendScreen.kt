@@ -22,8 +22,6 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -50,24 +48,23 @@ import com.ghostwallet.app.ui.components.formatQty
 import com.ghostwallet.app.ui.components.formatUsd
 import com.ghostwallet.app.ui.theme.GhostCardBackground
 import com.ghostwallet.app.ui.theme.GhostDivider
+import com.ghostwallet.app.ui.theme.GhostError
 import com.ghostwallet.app.ui.theme.GhostPrimaryPurple
 import com.ghostwallet.app.ui.theme.GhostPrimaryText
 import com.ghostwallet.app.ui.theme.GhostSecondaryText
 import com.ghostwallet.app.ui.theme.GhostSuccess
-import com.ghostwallet.app.ui.theme.GhostError
 
-enum class SendStep { SELECT, AMOUNT, REVIEW, DONE }
+enum class SendStep { ASSET, DETAILS, REVIEW, DONE }
 
 @Composable
 fun SendScreen(navController: NavController) {
     val repo = RepoHolder.repository
     val assets by repo.assets.collectAsState()
-    var step by remember { mutableStateOf(SendStep.SELECT) }
+    var step by remember { mutableStateOf(SendStep.ASSET) }
     var selected by remember { mutableStateOf<Asset?>(null) }
-    var recipient by remember { mutableStateOf("") }
     var amountText by remember { mutableStateOf("") }
+    var recipient by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
-    var lastTxId by remember { mutableStateOf<String?>(null) }
 
     Column(
         modifier = Modifier
@@ -78,15 +75,18 @@ fun SendScreen(navController: NavController) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = {
-                if (step == SendStep.SELECT || step == SendStep.DONE) navController.popBackStack()
-                else step = SendStep.values()[step.ordinal - 1]
+                when (step) {
+                    SendStep.ASSET, SendStep.DONE -> navController.popBackStack()
+                    SendStep.DETAILS -> step = SendStep.ASSET
+                    SendStep.REVIEW -> step = SendStep.DETAILS
+                }
             }) {
                 Icon(Icons.AutoMirrored.Outlined.ArrowBack, null, tint = GhostPrimaryText)
             }
             Text(
                 text = when (step) {
-                    SendStep.SELECT -> "Send"
-                    SendStep.AMOUNT -> "Enter amount"
+                    SendStep.ASSET -> "Select asset"
+                    SendStep.DETAILS -> "Send"
                     SendStep.REVIEW -> "Review"
                     SendStep.DONE -> "Sent"
                 },
@@ -96,12 +96,10 @@ fun SendScreen(navController: NavController) {
             )
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
         when (step) {
-            SendStep.SELECT -> {
-                Text("Select asset", color = GhostSecondaryText, fontSize = 13.sp)
-                Spacer(modifier = Modifier.height(12.dp))
+            SendStep.ASSET -> {
                 assets.forEach { asset ->
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -111,7 +109,8 @@ fun SendScreen(navController: NavController) {
                             .background(GhostCardBackground)
                             .clickable {
                                 selected = asset
-                                step = SendStep.AMOUNT
+                                step = SendStep.DETAILS
+                                error = null
                             }
                             .padding(14.dp)
                     ) {
@@ -121,11 +120,9 @@ fun SendScreen(navController: NavController) {
                                 .size(40.dp)
                                 .clip(CircleShape)
                                 .background(Color(asset.colorHex).copy(alpha = 0.2f))
-                        ) {
-                            Text(asset.iconEmoji, fontSize = 18.sp)
-                        }
+                        ) { Text(asset.iconEmoji, fontSize = 18.sp) }
                         Spacer(modifier = Modifier.size(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
+                        Column(Modifier = Modifier.weight(1f)) {
                             Text(asset.name, color = GhostPrimaryText, fontWeight = FontWeight.Medium)
                             Text(formatQty(asset.quantity, asset.ticker), color = GhostSecondaryText, fontSize = 13.sp)
                         }
@@ -135,58 +132,73 @@ fun SendScreen(navController: NavController) {
                 }
             }
 
-            SendStep.AMOUNT -> {
+            SendStep.DETAILS -> {
                 val asset = selected ?: return
-                Text("${asset.iconEmoji}  ${asset.ticker}", color = GhostPrimaryText, fontSize = 16.sp)
-                Text("Available: ${formatQty(asset.quantity, asset.ticker)}", color = GhostSecondaryText, fontSize = 13.sp)
+                Text(asset.name, color = GhostSecondaryText, fontSize = 13.sp)
+                Text(
+                    "Available ${formatQty(asset.quantity, asset.ticker)}",
+                    color = GhostPrimaryText,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium
+                )
                 Spacer(modifier = Modifier.height(16.dp))
 
-                OutlinedTextField(
-                    value = recipient,
-                    onValueChange = { recipient = it; error = null },
-                    label = { Text("Recipient") },
-                    placeholder = { Text("@username or address") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = fieldColors()
-                )
-                Spacer(modifier = Modifier.height(12.dp))
+                Text("Amount", color = GhostSecondaryText, fontSize = 13.sp)
+                Spacer(modifier = Modifier.height(6.dp))
                 OutlinedTextField(
                     value = amountText,
                     onValueChange = { amountText = it.filter { c -> c.isDigit() || c == '.' }; error = null },
-                    label = { Text("Amount") },
-                    placeholder = { Text("0.00") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
                     colors = fieldColors(),
-                    trailingIcon = {
-                        Text(
-                            text = "Max",
-                            color = GhostPrimaryPurple,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium,
-                            modifier = Modifier
-                                .clickable { amountText = asset.quantity.toString() }
-                                .padding(end = 12.dp)
-                        )
-                    }
+                    placeholder = { Text("0.00", color = GhostSecondaryText) },
+                    trailingIcon = { Text(asset.ticker, color = GhostSecondaryText, modifier = Modifier.padding(end = 12.dp)) }
                 )
+
+                Spacer(modifier = Modifier.height(16.dp))
+                Text("Recipient", color = GhostSecondaryText, fontSize = 13.sp)
+                Spacer(modifier = Modifier.height(6.dp))
+                OutlinedTextField(
+                    value = recipient,
+                    onValueChange = { recipient = it; error = null },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = fieldColors(),
+                    placeholder = { Text("@user or address", color = GhostSecondaryText) }
+                )
+
+                Spacer(modifier = Modifier.height(12.dp))
+                Text("Suggestions", color = GhostSecondaryText, fontSize = 12.sp)
+                Spacer(modifier = Modifier.height(6.dp))
+                repo.recipients().forEach { r ->
+                    Text(
+                        text = r,
+                        color = GhostPrimaryPurple,
+                        fontSize = 14.sp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { recipient = r }
+                            .padding(vertical = 8.dp)
+                    )
+                }
+
                 if (error != null) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(error!!, color = GhostError, fontSize = 13.sp)
                 }
+
                 Spacer(modifier = Modifier.height(24.dp))
                 Button(
                     onClick = {
                         val amt = amountText.toDoubleOrNull()
                         when {
-                            recipient.isBlank() -> error = "Enter a recipient"
                             amt == null || amt <= 0 -> error = "Enter a valid amount"
-                            amt > asset.quantity -> error = "Insufficient balance"
-                            else -> { error = null; step = SendStep.REVIEW }
+                            amt > asset.quantity -> error = "Insufficient simulated balance"
+                            recipient.isBlank() -> error = "Enter a recipient"
+                            else -> { step = SendStep.REVIEW; error = null }
                         }
                     },
                     modifier = Modifier.fillMaxWidth().height(52.dp),
@@ -200,30 +212,31 @@ fun SendScreen(navController: NavController) {
             SendStep.REVIEW -> {
                 val asset = selected ?: return
                 val amt = amountText.toDoubleOrNull() ?: 0.0
-                ReviewRow("Asset", "${asset.iconEmoji} ${asset.ticker}")
+                ReviewRow("Asset", "${asset.name} (${asset.ticker})")
                 ReviewRow("Amount", formatQty(amt, asset.ticker))
-                ReviewRow("USD value", formatUsd(amt * asset.priceUsd))
+                ReviewRow("≈ USD", formatUsd(amt * asset.priceUsd))
                 ReviewRow("To", recipient)
-                ReviewRow("Network fee", "Simulated · free")
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    "This is a simulated transfer. No real funds move.",
+                    color = GhostSecondaryText,
+                    fontSize = 12.sp
+                )
+                if (error != null) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(error!!, color = GhostError, fontSize = 13.sp)
+                }
                 Spacer(modifier = Modifier.height(24.dp))
                 Button(
                     onClick = {
                         val err = repo.send(asset.id, amt, recipient)
-                        if (err != null) error = err
-                        else {
-                            lastTxId = repo.transactions.value.firstOrNull()?.id
-                            step = SendStep.DONE
-                        }
+                        if (err != null) error = err else step = SendStep.DONE
                     },
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = GhostPrimaryPurple)
                 ) {
                     Text("Confirm send", fontWeight = FontWeight.SemiBold)
-                }
-                if (error != null) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(error!!, color = GhostError, fontSize = 13.sp)
                 }
             }
 
@@ -239,8 +252,13 @@ fun SendScreen(navController: NavController) {
                         modifier = Modifier.size(64.dp)
                     )
                     Spacer(modifier = Modifier.height(16.dp))
-                    Text("Transfer complete", color = GhostPrimaryText, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Simulated transaction recorded", color = GhostSecondaryText, fontSize = 14.sp)
+                    Text("Transfer simulated", color = GhostPrimaryText, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "Balances and activity updated locally.",
+                        color = GhostSecondaryText,
+                        fontSize = 14.sp,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
                     Spacer(modifier = Modifier.height(32.dp))
                     Button(
                         onClick = { navController.popBackStack() },
@@ -259,9 +277,7 @@ fun SendScreen(navController: NavController) {
 @Composable
 private fun ReviewRow(label: String, value: String) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 10.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Text(label, color = GhostSecondaryText, fontSize = 14.sp)
@@ -277,7 +293,5 @@ private fun fieldColors() = OutlinedTextFieldDefaults.colors(
     unfocusedContainerColor = GhostCardBackground,
     focusedTextColor = GhostPrimaryText,
     unfocusedTextColor = GhostPrimaryText,
-    cursorColor = GhostPrimaryPurple,
-    focusedLabelColor = GhostSecondaryText,
-    unfocusedLabelColor = GhostSecondaryText
+    cursorColor = GhostPrimaryPurple
 )

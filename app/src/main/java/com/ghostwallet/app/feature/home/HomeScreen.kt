@@ -48,11 +48,11 @@ import com.ghostwallet.app.ui.components.formatChange
 import com.ghostwallet.app.ui.components.formatUsd
 import com.ghostwallet.app.ui.theme.GhostAccentPurple
 import com.ghostwallet.app.ui.theme.GhostCardBackground
+import com.ghostwallet.app.ui.theme.GhostError
 import com.ghostwallet.app.ui.theme.GhostPrimaryPurple
 import com.ghostwallet.app.ui.theme.GhostPrimaryText
 import com.ghostwallet.app.ui.theme.GhostSecondaryText
 import com.ghostwallet.app.ui.theme.GhostSuccess
-import com.ghostwallet.app.ui.theme.GhostError
 
 @Composable
 fun HomeScreen(navController: NavController? = null) {
@@ -83,16 +83,14 @@ fun HomeScreen(navController: NavController? = null) {
                         .background(
                             Brush.linearGradient(listOf(GhostPrimaryPurple, GhostAccentPurple))
                         )
-                ) {
-                    Text("👻", fontSize = 20.sp)
-                }
+                ) { Text("👻", fontSize = 20.sp) }
                 Spacer(modifier = Modifier.size(12.dp))
                 Column {
                     Text("GhostWallet", color = GhostPrimaryText, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                     Text("Good evening", color = GhostSecondaryText, fontSize = 13.sp)
                 }
             }
-            IconButton(onClick = {}) {
+            IconButton(onClick = { }) {
                 Icon(Icons.Outlined.Notifications, "Notifications", tint = GhostSecondaryText)
             }
         }
@@ -156,9 +154,7 @@ fun HomeScreen(navController: NavController? = null) {
                 navController?.navigate("receive")
             }
             QuickActionButton("Swap", Icons.Outlined.SwapHoriz) { }
-            QuickActionButton("Add Funds", Icons.Outlined.Add) {
-                repo.addFunds(100.0)
-            }
+            QuickActionButton("Add Funds", Icons.Outlined.Add) { }
         }
 
         Spacer(modifier = Modifier.height(28.dp))

@@ -10,6 +10,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.util.UUID
 
+/**
+ * In-memory repository. Phase 8 will replace with Room.
+ */
 class WalletRepository {
 
     private val _assets = MutableStateFlow(DemoData.assets.toMutableList())
@@ -21,7 +24,7 @@ class WalletRepository {
     private val _balanceVisible = MutableStateFlow(true)
     val balanceVisible: StateFlow<Boolean> = _balanceVisible.asStateFlow()
 
-    // Fictional receive identifier
+    /** Fictional receive address — not a real chain address */
     val receiveAddress: String = "ghost1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh"
 
     fun portfolio(): PortfolioSummary {
@@ -38,10 +41,8 @@ class WalletRepository {
 
     fun assetById(id: String): Asset? = _assets.value.find { it.id == id }
 
-    fun assetByTicker(ticker: String): Asset? = _assets.value.find { it.ticker.equals(ticker, ignoreCase = true) }
-
     fun transactionsForAsset(ticker: String): List<Transaction> =
-        _transactions.value.filter { it.assetTicker.equals(ticker, ignoreCase = true) }
+        _transactions.value.filter { it.assetTicker == ticker }
 
     fun searchAssets(query: String): List<Asset> {
         if (query.isBlank()) return _assets.value
@@ -51,40 +52,23 @@ class WalletRepository {
         }
     }
 
-    fun sortedAssets(sortBy: AssetSort): List<Asset> = when (sortBy) {
-        AssetSort.VALUE_DESC -> _assets.value.sortedByDescending { it.valueUsd }
-        AssetSort.VALUE_ASC -> _assets.value.sortedBy { it.valueUsd }
-        AssetSort.NAME -> _assets.value.sortedBy { it.name }
-        AssetSort.CHANGE_DESC -> _assets.value.sortedByDescending { it.change24hPercent }
-    }
-
-    fun searchTransactions(query: String): List<Transaction> {
-        if (query.isBlank()) return _transactions.value
-        val q = query.trim().lowercase()
-        return _transactions.value.filter {
-            it.counterparty.lowercase().contains(q) ||
-            it.assetTicker.lowercase().contains(q) ||
-            it.reference.lowercase().contains(q) ||
-            it.type.name.lowercase().contains(q)
+    fun sortedAssets(sortBy: AssetSort): List<Asset> {
+        return when (sortBy) {
+            AssetSort.VALUE_DESC -> _assets.value.sortedByDescending { it.valueUsd }
+            AssetSort.VALUE_ASC -> _assets.value.sortedBy { it.valueUsd }
+            AssetSort.NAME -> _assets.value.sortedBy { it.name }
+            AssetSort.CHANGE_DESC -> _assets.value.sortedByDescending { it.change24hPercent }
         }
     }
 
-    fun filterTransactions(
-        type: TxType? = null,
-        status: TxStatus? = null,
-        query: String = ""
-    ): List<Transaction> {
-        return _transactions.value.filter { tx ->
-            (type == null || tx.type == type) &&
-            (status == null || tx.status == status) &&
-            (query.isBlank() ||
-                tx.counterparty.lowercase().contains(query.lowercase()) ||
-                tx.assetTicker.lowercase().contains(query.lowercase()) ||
-                tx.reference.lowercase().contains(query.lowercase()))
-        }
-    }
-
-    fun transactionById(id: String): Transaction? = _transactions.value.find { it.id == id }
+    fun recipients(): List<String> = listOf(
+        "@alice_crypto",
+        "@bob_defi",
+        "@phantom_user",
+        "@sol_trader",
+        "0xGhost...Sim",
+        "ghost1friend...sim"
+    )
 
     /**
      * Simulated send. Returns error message or null on success.
@@ -95,16 +79,14 @@ class WalletRepository {
         recipient: String
     ): String? {
         if (amount <= 0) return "Amount must be greater than zero"
-        if (recipient.isBlank()) return "Recipient is required"
-
         val current = _assets.value.toMutableList()
-        val idx = current.indexOfFirst { it.id == assetId }
-        if (idx < 0) return "Asset not found"
-        val asset = current[idx]
-        if (amount > asset.quantity) return "Insufficient ${asset.ticker} balance"
+        val index = current.indexOfFirst { it.id == assetId }
+        if (index < 0) return "Asset not found"
+        val asset = current[index]
+        if (amount > asset.quantity) return "Insufficient simulated balance"
 
         val updated = asset.copy(quantity = asset.quantity - amount)
-        current[idx] = updated
+        current[index] = updated
         _assets.value = current
 
         val tx = Transaction(
@@ -113,7 +95,7 @@ class WalletRepository {
             assetTicker = asset.ticker,
             amount = amount,
             amountUsd = amount * asset.priceUsd,
-            counterparty = recipient,
+            counterparty = recipient.ifBlank { "Unknown" },
             timestamp = System.currentTimeMillis(),
             status = TxStatus.COMPLETED,
             reference = "sim-${UUID.randomUUID().toString().take(8)}"
@@ -122,13 +104,13 @@ class WalletRepository {
         return null
     }
 
-    fun receiveSimulated(assetId: String, amount: Double, from: String = "@external_sim"): String? {
+    fun simulateReceive(assetId: String, amount: Double): String? {
         if (amount <= 0) return "Amount must be greater than zero"
         val current = _assets.value.toMutableList()
-        val idx = current.indexOfFirst { it.id == assetId }
-        if (idx < 0) return "Asset not found"
-        val asset = current[idx]
-        current[idx] = asset.copy(quantity = asset.quantity + amount)
+        val index = current.indexOfFirst { it.id == assetId }
+        if (index < 0) return "Asset not found"
+        val asset = current[index]
+        current[index] = asset.copy(quantity = asset.quantity + amount)
         _assets.value = current
 
         val tx = Transaction(
@@ -137,29 +119,6 @@ class WalletRepository {
             assetTicker = asset.ticker,
             amount = amount,
             amountUsd = amount * asset.priceUsd,
-            counterparty = from,
-            timestamp = System.currentTimeMillis(),
-            status = TxStatus.COMPLETED,
-            reference = "sim-${UUID.randomUUID().toString().take(8)}"
-        )
-        _transactions.value = listOf(tx) + _transactions.value
-        return null
-    }
-
-    fun addFunds(amountUsd: Double): String? {
-        if (amountUsd <= 0) return "Amount must be greater than zero"
-        val usdc = _assets.value.find { it.ticker == "USDC" } ?: return "USDC not available"
-        val current = _assets.value.toMutableList()
-        val idx = current.indexOfFirst { it.id == usdc.id }
-        current[idx] = usdc.copy(quantity = usdc.quantity + amountUsd)
-        _assets.value = current
-
-        val tx = Transaction(
-            id = "tx-${UUID.randomUUID().toString().take(8)}",
-            type = TxType.ADD_FUNDS,
-            assetTicker = "USDC",
-            amount = amountUsd,
-            amountUsd = amountUsd,
             counterparty = "Simulated deposit",
             timestamp = System.currentTimeMillis(),
             status = TxStatus.COMPLETED,
@@ -168,6 +127,9 @@ class WalletRepository {
         _transactions.value = listOf(tx) + _transactions.value
         return null
     }
+
+    fun transactionById(id: String): Transaction? =
+        _transactions.value.find { it.id == id }
 }
 
 enum class AssetSort { VALUE_DESC, VALUE_ASC, NAME, CHANGE_DESC }
