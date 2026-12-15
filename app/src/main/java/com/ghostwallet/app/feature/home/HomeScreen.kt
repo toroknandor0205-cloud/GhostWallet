@@ -41,6 +41,7 @@ import com.ghostwallet.app.data.RepoHolder
 import com.ghostwallet.app.navigation.NavDestination
 import com.ghostwallet.app.ui.components.AssetRow
 import com.ghostwallet.app.ui.components.GhostCard
+import com.ghostwallet.app.ui.components.GhostLogo
 import com.ghostwallet.app.ui.components.QuickActionButton
 import com.ghostwallet.app.ui.components.SectionHeader
 import com.ghostwallet.app.ui.components.TransactionRow
@@ -75,15 +76,8 @@ fun HomeScreen(navController: NavController? = null) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(
-                            Brush.linearGradient(listOf(GhostPrimaryPurple, GhostAccentPurple))
-                        )
-                ) { Text("👻", fontSize = 20.sp) }
+                GhostLogo(size = 40.dp, corner = 10.dp)
+                // fallback if logo asset missing is handled inside GhostLogo
                 Spacer(modifier = Modifier.size(12.dp))
                 Column {
                     Text("GhostWallet", color = GhostPrimaryText, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
@@ -154,7 +148,9 @@ fun HomeScreen(navController: NavController? = null) {
                 navController?.navigate("receive")
             }
             QuickActionButton("Swap", Icons.Outlined.SwapHoriz) { }
-            QuickActionButton("Add Funds", Icons.Outlined.Add) { }
+            QuickActionButton("Add Funds", Icons.Outlined.Add) {
+                repo.addFunds(100.0)
+            }
         }
 
         Spacer(modifier = Modifier.height(28.dp))
@@ -182,9 +178,21 @@ fun HomeScreen(navController: NavController? = null) {
         GhostCard(modifier = Modifier.fillMaxWidth()) {
             Column {
                 transactions.take(4).forEach { tx ->
-                    TransactionRow(tx, balanceVisible)
+                    TransactionRow(
+                        tx,
+                        balanceVisible,
+                        modifier = Modifier.clickableTx(navController, tx.id)
+                    )
                 }
             }
         }
     }
+}
+
+private fun Modifier.clickableTx(navController: NavController?, id: String): Modifier {
+    return if (navController != null) {
+        this.then(
+            androidx.compose.foundation.clickable { navController.navigate("tx/$id") }
+        )
+    } else this
 }
