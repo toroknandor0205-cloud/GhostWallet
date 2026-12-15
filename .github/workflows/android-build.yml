@@ -36,84 +36,150 @@ jobs:
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
           sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0" || true
 
-      - name: Prepare launcher icons
+      - name: Generate launcher icons
         run: |
           pip3 install --quiet pillow
           python3 << 'PY'
           from pathlib import Path
           import base64, io
-          try:
-              from PIL import Image, ImageDraw
-              # Generate a high-quality ghost icon matching brand if source b64 incomplete
-              size = 512
-              im = Image.new("RGBA", (size, size), (10, 6, 18, 255))
-              draw = ImageDraw.Draw(im)
-              # rounded square already is the canvas
-              # ghost body
-              margin = 80
-              body = [margin+40, margin+20, size-margin-40, size-margin-60]
-              draw.ellipse(body, fill=(233, 213, 255, 255))
-              # eyes
-              draw.ellipse([200, 200, 250, 280], fill=(10, 6, 18, 255))
-              draw.ellipse([280, 200, 330, 280], fill=(10, 6, 18, 255))
-              # tail waves
-              draw.polygon([(margin+20, size-margin-40), (margin+80, size-margin-100), (margin+120, size-margin-40)], fill=(180, 140, 255, 255))
-              draw.polygon([(margin+80, size-margin-40), (margin+140, size-margin-110), (margin+180, size-margin-40)], fill=(200, 170, 255, 255))
+          from PIL import Image, ImageDraw, ImageFilter, ImageEnhance
 
-              # Prefer user logo if complete base64 present
-              for candidate in [
-                  "app/src/main/assets/ic_launcher_512.b64",
-                  "app/src/main/assets/logo_icon.b64",
-              ]:
-                  p = Path(candidate)
-                  if p.exists():
-                      raw = p.read_text().strip()
-                      if len(raw) > 5000 and not raw.startswith("PLACEHOLDER"):
-                          try:
-                              data = base64.b64decode(raw)
-                              user = Image.open(io.BytesIO(data)).convert("RGBA")
-                              im = user.resize((512, 512), Image.Resampling.LANCZOS)
-                              print("Using user logo from", candidate)
-                              break
-                          except Exception as e:
-                              print("decode failed", e)
+          size = 512
+          # Near-black rounded square background matching the provided logo
+          im = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+          draw = ImageDraw.Draw(im)
 
-              sizes = {"mipmap-mdpi": 48, "mipmap-hdpi": 72, "mipmap-xhdpi": 96,
-                       "mipmap-xxhdpi": 144, "mipmap-xxxhdpi": 192}
-              for folder, s in sizes.items():
-                  out = Path(f"app/src/main/res/{folder}")
-                  out.mkdir(parents=True, exist_ok=True)
-                  resized = im.resize((s, s), Image.Resampling.LANCZOS)
-                  resized.save(out / "ic_launcher.png")
-                  resized.save(out / "ic_launcher_round.png")
-                  resized.save(out / "ic_launcher_foreground.png")
-              print("Icons written")
-          except Exception as e:
-              print("Icon generation error", e)
-              raise
-          PY
-          mkdir -p app/src/main/res/mipmap-anydpi-v26
-          cat > app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml << 'EOF'
-          <?xml version="1.0" encoding="utf-8"?>
+          # Rounded square background with purple glow edge
+          bg = Image.new("RGBA", (size, size), (8, 7, 13, 255))
+          mask = Image.new("L", (size, size), 0)
+          mask_draw = ImageDraw.Draw(mask)
+          radius = 110
+          mask_draw.rounded_rectangle([0, 0, size-1, size-1], radius=radius, fill=255)
+          bg.putalpha(mask)
+
+          # Soft purple ambient glow behind ghost
+          glow = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+          gd = ImageDraw.Draw(glow)
+          for i, a in enumerate([40, 30, 20, 12]):
+              pad = 60 - i * 8
+              gd.ellipse([pad, pad + 20, size - pad, size - pad + 10], fill=(139, 92, 246, a))
+          glow = glow.filter(ImageFilter.GaussianBlur(28))
+          bg = Image.alpha_composite(bg, glow)
+
+          # Ghost body - smooth flowing silhouette (lavender to white)
+          ghost = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+          gd = ImageDraw.Draw(ghost)
+
+          # Main body ellipse
+          body = [145, 130, 367, 390]
+          gd.ellipse(body, fill=(245, 240, 255, 255))
+
+          # Head top slightly flatter
+          gd.ellipse([155, 115, 357, 280], fill=(250, 248, 255, 255))
+
+          # Left trail / cape wave
+          gd.polygon([
+              (145, 280), (90, 310), (70, 360), (100, 400), (150, 370), (160, 320)
+          ], fill=(200, 170, 255, 255))
+          gd.polygon([
+              (100, 330), (50, 350), (40, 400), (85, 420), (130, 390)
+          ], fill=(170, 140, 250, 240))
+
+          # Soft bottom scallops (ghost hem)
+          for cx, cy, r in [(190, 385, 28), (240, 400, 30), (290, 395, 28), (335, 380, 26)]:
+              gd.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(245, 240, 255, 255))
+
+          # Eyes - dark ovals
+          gd.ellipse([210, 210, 245, 270], fill=(15, 10, 25, 255))
+          gd.ellipse([275, 210, 310, 270], fill=(15, 10, 25, 255))
+
+          # Soft purple rim light on left edge of ghost
+          rim = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+          rd = ImageDraw.Draw(rim)
+          rd.arc([140, 120, 300, 380], 90, 270, fill=(180, 140, 255, 90), width=8)
+          rim = rim.filter(ImageFilter.GaussianBlur(4))
+          ghost = Image.alpha_composite(ghost, rim)
+
+          # Composite
+          out = Image.alpha_composite(bg, ghost)
+
+          # Prefer any valid user-provided base64 asset if present
+          candidates = []
+          assets = Path("app/src/main/assets")
+          if assets.exists():
+              # ordered parts
+              parts = sorted(assets.glob("gw_icon_*.b64"))
+              if parts:
+                  try:
+                      joined = "".join(p.read_text().strip() for p in parts)
+                      if len(joined) > 8000:
+                          candidates.append(("parts", joined))
+                  except Exception as e:
+                      print("parts join failed", e)
+              for name in ("ic_launcher_512.b64", "logo_icon.b64"):
+                  f = assets / name
+                  if f.exists():
+                      t = f.read_text().strip()
+                      if len(t) > 8000 and "PLACEHOLDER" not in t:
+                          candidates.append((name, t))
+
+          for label, b64 in candidates:
+              try:
+                  # pad if needed
+                  pad = (-len(b64)) % 4
+                  if pad:
+                      b64 += "=" * pad
+                  data = base64.b64decode(b64, validate=False)
+                  user = Image.open(io.BytesIO(data)).convert("RGBA")
+                  user = user.resize((512, 512), Image.Resampling.LANCZOS)
+                  out = user
+                  print("Using user logo:", label)
+                  break
+              except Exception as e:
+                  print("skip", label, e)
+
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+          for folder, s in sizes.items():
+              d = Path(f"app/src/main/res/{folder}")
+              d.mkdir(parents=True, exist_ok=True)
+              r = out.resize((s, s), Image.Resampling.LANCZOS)
+              r.save(d / "ic_launcher.png")
+              r.save(d / "ic_launcher_round.png")
+              r.save(d / "ic_launcher_foreground.png")
+
+          Path("app/src/main/res/mipmap-anydpi-v26").mkdir(parents=True, exist_ok=True)
+          Path("app/src/main/res/values").mkdir(parents=True, exist_ok=True)
+          Path("app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml").write_text(
+              '''<?xml version="1.0" encoding="utf-8"?>
           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
               <background android:drawable="@color/ic_launcher_background"/>
               <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
           </adaptive-icon>
-          EOF
-          cat > app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml << 'EOF'
-          <?xml version="1.0" encoding="utf-8"?>
+          '''
+          )
+          Path("app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml").write_text(
+              '''<?xml version="1.0" encoding="utf-8"?>
           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
               <background android:drawable="@color/ic_launcher_background"/>
               <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
           </adaptive-icon>
-          EOF
-          mkdir -p app/src/main/res/values
-          cat > app/src/main/res/values/ic_launcher_background.xml << 'EOF'
-          <?xml version="1.0" encoding="utf-8"?>
+          '''
+          )
+          Path("app/src/main/res/values/ic_launcher_background.xml").write_text(
+              '''<?xml version="1.0" encoding="utf-8"?>
           <resources>
-              <color name="ic_launcher_background">#0A0612</color>
+              <color name="ic_launcher_background">#08070D</color>
           </resources>
-          EOF
+          '''
+          )
+          print("Launcher icons ready")
+          PY
 
       - name: Generate Gradle Wrapper
         run: |
