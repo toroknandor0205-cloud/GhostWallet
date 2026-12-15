@@ -20,14 +20,17 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.ghostwallet.app.feature.activity.ActivityScreen
 import com.ghostwallet.app.feature.cards.CardsScreen
 import com.ghostwallet.app.feature.home.HomeScreen
 import com.ghostwallet.app.feature.profile.ProfileScreen
+import com.ghostwallet.app.feature.wallet.AssetDetailScreen
 import com.ghostwallet.app.feature.wallet.WalletScreen
 import com.ghostwallet.app.ui.theme.GhostBackground
 import com.ghostwallet.app.ui.theme.GhostCardBackground
@@ -53,48 +56,49 @@ fun GhostWalletNavHost() {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
+    val showBottomBar = currentDestination?.route in bottomNavItems.map { it.destination.route }
 
     Scaffold(
         containerColor = GhostBackground,
         bottomBar = {
-            NavigationBar(
-                containerColor = GhostCardBackground,
-                tonalElevation = 0.dp,
-                contentColor = GhostPrimaryText
-            ) {
-                bottomNavItems.forEach { item ->
-                    val selected = currentDestination?.hierarchy?.any {
-                        it.route == item.destination.route
-                    } == true
+            if (showBottomBar) {
+                NavigationBar(
+                    containerColor = GhostCardBackground,
+                    tonalElevation = 0.dp,
+                    contentColor = GhostPrimaryText
+                ) {
+                    bottomNavItems.forEach { item ->
+                        val selected = currentDestination?.hierarchy?.any {
+                            it.route == item.destination.route
+                        } == true
 
-                    NavigationBarItem(
-                        selected = selected,
-                        onClick = {
-                            navController.navigate(item.destination.route) {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
+                        NavigationBarItem(
+                            selected = selected,
+                            onClick = {
+                                navController.navigate(item.destination.route) {
+                                    popUpTo(navController.graph.findStartDestination().id) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
                                 }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        icon = {
-                            Icon(
-                                imageVector = item.icon,
-                                contentDescription = item.destination.label
+                            },
+                            icon = {
+                                Icon(
+                                    imageVector = item.icon,
+                                    contentDescription = item.destination.label
+                                )
+                            },
+                            label = { Text(text = item.destination.label) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = GhostPrimaryPurple,
+                                selectedTextColor = GhostPrimaryPurple,
+                                unselectedIconColor = GhostSecondaryText,
+                                unselectedTextColor = GhostSecondaryText,
+                                indicatorColor = GhostPrimaryPurple.copy(alpha = 0.15f)
                             )
-                        },
-                        label = {
-                            Text(text = item.destination.label)
-                        },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = GhostPrimaryPurple,
-                            selectedTextColor = GhostPrimaryPurple,
-                            unselectedIconColor = GhostSecondaryText,
-                            unselectedTextColor = GhostSecondaryText,
-                            indicatorColor = GhostPrimaryPurple.copy(alpha = 0.15f)
                         )
-                    )
+                    }
                 }
             }
         }
@@ -104,11 +108,22 @@ fun GhostWalletNavHost() {
             startDestination = NavDestination.HOME.route,
             modifier = Modifier.padding(innerPadding)
         ) {
-            composable(NavDestination.HOME.route) { HomeScreen() }
-            composable(NavDestination.WALLET.route) { WalletScreen() }
+            composable(NavDestination.HOME.route) {
+                HomeScreen(navController = navController)
+            }
+            composable(NavDestination.WALLET.route) {
+                WalletScreen(navController = navController)
+            }
             composable(NavDestination.ACTIVITY.route) { ActivityScreen() }
             composable(NavDestination.CARDS.route) { CardsScreen() }
             composable(NavDestination.PROFILE.route) { ProfileScreen() }
+            composable(
+                route = "asset/{assetId}",
+                arguments = listOf(navArgument("assetId") { type = NavType.StringType })
+            ) { backStack ->
+                val id = backStack.arguments?.getString("assetId") ?: return@composable
+                AssetDetailScreen(assetId = id, navController = navController)
+            }
         }
     }
 }
