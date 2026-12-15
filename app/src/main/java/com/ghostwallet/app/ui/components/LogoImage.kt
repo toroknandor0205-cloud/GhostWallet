@@ -22,8 +22,24 @@ fun GhostLogo(
     val context = LocalContext.current
     val bitmap = remember {
         try {
-            val b64 = context.assets.open("logo.png.b64").bufferedReader().use { it.readText() }
-            val bytes = Base64.decode(b64, Base64.DEFAULT)
+            val sb = StringBuilder()
+            var i = 0
+            while (true) {
+                val name = "logo_part_$i.b64"
+                try {
+                    context.assets.open(name).bufferedReader().use { sb.append(it.readText()) }
+                    i++
+                } catch (_: Exception) {
+                    break
+                }
+            }
+            if (sb.isEmpty()) {
+                // fallback single file
+                try {
+                    context.assets.open("logo.png.b64").bufferedReader().use { sb.append(it.readText()) }
+                } catch (_: Exception) {}
+            }
+            val bytes = Base64.decode(sb.toString(), Base64.DEFAULT)
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
         } catch (_: Exception) {
             null

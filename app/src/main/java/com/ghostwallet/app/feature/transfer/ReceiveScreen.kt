@@ -20,10 +20,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -47,7 +49,7 @@ import com.ghostwallet.app.ui.theme.GhostSecondaryText
 @Composable
 fun ReceiveScreen(navController: NavController) {
     val repo = RepoHolder.repository
-    val address = repo.receiveAddress
+    val address = repo.fictionalReceiveId
     val context = LocalContext.current
 
     Column(
@@ -59,10 +61,7 @@ fun ReceiveScreen(navController: NavController) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            IconButton(
-                onClick = { navController.popBackStack() },
-                modifier = Modifier.align(Alignment.CenterStart)
-            ) {
+            IconButton(onClick = { navController.popBackStack() }) {
                 Icon(Icons.AutoMirrored.Outlined.ArrowBack, null, tint = GhostPrimaryText)
             }
             Text(
@@ -83,11 +82,11 @@ fun ReceiveScreen(navController: NavController) {
         )
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Simulated QR (decorative pattern — does not encode a real payment URI)
+        // Simulated QR (decorative pattern from address hash)
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .size(220.dp)
+                .size(200.dp)
                 .clip(RoundedCornerShape(20.dp))
                 .background(Color.White)
                 .padding(16.dp)
@@ -95,42 +94,35 @@ fun ReceiveScreen(navController: NavController) {
             SimulatedQr(seed = address)
         }
 
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Text(
+            text = address,
+            color = GhostPrimaryText,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .background(GhostCardBackground)
+                .padding(14.dp)
+        )
+
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Simulated QR — not a real payment target",
+            text = "Fictional identifier · simulation only",
             color = GhostSecondaryText,
-            fontSize = 11.sp
+            fontSize = 12.sp
         )
 
         Spacer(modifier = Modifier.height(24.dp))
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(GhostCardBackground)
-                .padding(16.dp)
-        ) {
-            Column {
-                Text("Account identifier", color = GhostSecondaryText, fontSize = 12.sp)
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = address,
-                    color = GhostPrimaryText,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                    textAlign = TextAlign.Start
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
 
         Button(
             onClick = {
                 val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 cm.setPrimaryClip(ClipData.newPlainText("GhostWallet address", address))
-                Toast.makeText(context, "Copied (simulation)", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "Copied (simulated)", Toast.LENGTH_SHORT).show()
             },
             modifier = Modifier.fillMaxWidth().height(52.dp),
             shape = RoundedCornerShape(14.dp),
@@ -138,38 +130,44 @@ fun ReceiveScreen(navController: NavController) {
         ) {
             Icon(Icons.Outlined.ContentCopy, null, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.size(8.dp))
-            Text("Copy identifier", fontWeight = FontWeight.SemiBold)
+            Text("Copy address", fontWeight = FontWeight.SemiBold)
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            text = "Funds sent here stay inside this simulation only.",
-            color = GhostSecondaryText,
-            fontSize = 12.sp,
-            textAlign = TextAlign.Center
-        )
+        Spacer(modifier = Modifier.height(10.dp))
+
+        OutlinedButton(
+            onClick = {
+                Toast.makeText(context, "Share simulation details", Toast.LENGTH_SHORT).show()
+            },
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+            shape = RoundedCornerShape(14.dp)
+        ) {
+            Icon(Icons.Outlined.Share, null, modifier = Modifier.size(18.dp), tint = GhostPrimaryPurple)
+            Spacer(modifier = Modifier.size(8.dp))
+            Text("Share", color = GhostPrimaryPurple, fontWeight = FontWeight.SemiBold)
+        }
     }
 }
 
 @Composable
 private fun SimulatedQr(seed: String) {
-    val modules = 21
-    val hash = seed.hashCode()
-    Canvas(modifier = Modifier.size(188.dp)) {
-        val cell = size.minDimension / modules
-        for (y in 0 until modules) {
-            for (x in 0 until modules) {
-                val v = ((hash * 31 + x * 17 + y * 13) ushr (x + y) % 8) and 1
-                val finder = (x < 7 && y < 7) || (x >= modules - 7 && y < 7) || (x < 7 && y >= modules - 7)
-                val dark = if (finder) {
-                    val onBorder = x == 0 || y == 0 || x == 6 || y == 6 ||
-                        x == modules - 1 || y == modules - 1 || x == modules - 7 || y == modules - 7
-                    val inCenter = x in 2..4 && y in 2..4 ||
-                        x in (modules - 5)..(modules - 3) && y in 2..4 ||
-                        x in 2..4 && y in (modules - 5)..(modules - 3)
-                    onBorder || inCenter
-                } else v == 1
-                if (dark) {
+    val cells = 21
+    val bits = seed.map { it.code % 2 == 0 }
+    Canvas(modifier = Modifier.fillMaxSize()) {
+        val cell = size.minDimension / cells
+        for (y in 0 until cells) {
+            for (x in 0 until cells) {
+                val idx = (y * cells + x) % bits.size
+                val finder = (x < 7 && y < 7) || (x >= cells - 7 && y < 7) || (x < 7 && y >= cells - 7)
+                val on = if (finder) {
+                    val inBorder = x == 0 || y == 0 || x == 6 || y == 6 ||
+                        x == cells - 1 || y == cells - 1 || x == cells - 7 || y == cells - 7
+                    val inCore = (x in 2..4 && y in 2..4) ||
+                        (x in cells - 5..cells - 3 && y in 2..4) ||
+                        (x in 2..4 && y in cells - 5..cells - 3)
+                    inBorder || inCore
+                } else bits[idx]
+                if (on) {
                     drawRect(
                         color = Color.Black,
                         topLeft = Offset(x * cell, y * cell),
