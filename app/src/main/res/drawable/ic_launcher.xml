@@ -1,16 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Fallback vector if mipmaps not present at design time -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Rounded square dark purple background matching provided icon -->
+    <path
+        android:fillColor="#140A28"
+        android:pathData="M22,10 h64 a18,18 0 0 1 18,18 v64 a18,18 0 0 1 -18,18 h-64 a18,18 0 0 1 -18,-18 v-64 a18,18 0 0 1 18,-18 z" />
+    <!-- Soft purple glow ring -->
+    <path
+        android:fillColor="#6B21A8"
+        android:fillAlpha="0.25"
+        android:pathData="M22,10 h64 a18,18 0 0 1 18,18 v64 a18,18 0 0 1 -18,18 h-64 a18,18 0 0 1 -18,-18 v-64 a18,18 0 0 1 18,-18 z" />
+    <!-- Ghost body - flowing silhouette inspired by provided logo -->
+    <path
+        android:fillColor="#F3E8FF"
+        android:pathData="M58,26 C44,26 34,36 34,50 L34,72 C34,74.5 36,76 38.5,76 L43,76 C44.2,76 45,75.2 45,74 L45,68 C45,66.5 46.2,65.5 47.5,65.5 C48.8,65.5 50,66.5 50,68 L50,74 C50,75.2 50.8,76 52,76 L56,76 C57.2,76 58,75.2 58,74 L58,68 C58,66.5 59.2,65.5 60.5,65.5 C61.8,65.5 63,66.5 63,68 L63,74 C63,75.2 63.8,76 65,76 L69.5,76 C72,76 74,74.5 74,72 L74,50 C74,36 64,26 58,26 Z" />
+    <!-- Flowing left tail / wave matching logo -->
+    <path
+        android:fillColor="#C4B5FD"
+        android:pathData="M34,52 C28,48 22,50 20,56 C18,62 22,66 28,64 C30,63.5 32,60 34,56 Z" />
+    <path
+        android:fillColor="#DDD6FE"
+        android:pathData="M28,58 C24,56 20,58 19,62 C18,66 22,68 26,66 C27,65.5 28,62 28,58 Z" />
+    <!-- Dark oval eyes -->
     <path
         android:fillColor="#0A0612"
-        android:pathData="M24,8h60a16,16 0,0 1,16 16v60a16,16 0,0 1,-16 16h-60a16,16 0,0 1,-16 -16v-60a16,16 0,0 1,16 -16z" />
+        android:pathData="M46,48 a5,6.5 0 1 0 0.1 0 z" />
     <path
-        android:fillColor="#E9D5FF"
-        android:pathData="M54,28c-12,0 -22,10 -22,22v18c0,2 1.5,3 3,3h4c1,0 2,-0.5 2,-1.5v-3c0,-1 1,-2 2,-2s2,1 2,2v3c0,1 1,1.5 2,1.5h4c1,0 2,-0.5 2,-1.5v-3c0,-1 1,-2 2,-2s2,1 2,2v3c0,1 1,1.5 2,1.5h4c1.5,0 3,-1 3,-3V50c0,-12 -10,-22 -22,-22z" />
-    <path android:fillColor="#0A0612" android:pathData="M44,48a4,5 0,1 0,0.1 0z" />
-    <path android:fillColor="#0A0612" android:pathData="M64,48a4,5 0,1 0,0.1 0z" />
+        android:fillColor="#0A0612"
+        android:pathData="M62,48 a5,6.5 0 1 0 0.1 0 z" />
 </vector>
