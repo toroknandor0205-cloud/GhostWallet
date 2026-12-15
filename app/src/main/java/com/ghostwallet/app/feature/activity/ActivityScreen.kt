@@ -1,5 +1,6 @@
 package com.ghostwallet.app.feature.activity
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -45,14 +46,12 @@ import com.ghostwallet.app.ui.theme.GhostSecondaryText
 fun ActivityScreen(navController: NavController? = null) {
     val repo = RepoHolder.repository
     val balanceVisible by repo.balanceVisible.collectAsState()
-    val allTx by repo.transactions.collectAsState()
-
     var query by remember { mutableStateOf("") }
     var typeFilter by remember { mutableStateOf<TxType?>(null) }
     var statusFilter by remember { mutableStateOf<TxStatus?>(null) }
 
-    val filtered = remember(allTx, query, typeFilter, statusFilter) {
-        repo.filteredTransactions(query, typeFilter, statusFilter)
+    val filtered = remember(query, typeFilter, statusFilter, repo.transactions.value) {
+        repo.filterTransactions(typeFilter, statusFilter, query)
     }
 
     Column(
@@ -74,15 +73,13 @@ fun ActivityScreen(navController: NavController? = null) {
             modifier = Modifier.padding(top = 4.dp)
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
-            placeholder = { Text("Search", color = GhostSecondaryText) },
-            leadingIcon = {
-                Icon(Icons.Outlined.Search, contentDescription = null, tint = GhostSecondaryText)
-            },
+            placeholder = { Text("Search transactions", color = GhostSecondaryText) },
+            leadingIcon = { Icon(Icons.Outlined.Search, null, tint = GhostSecondaryText) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(14.dp),
@@ -97,21 +94,33 @@ fun ActivityScreen(navController: NavController? = null) {
             )
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            TypeChip("All", typeFilter == null) { typeFilter = null }
-            TypeChip("Send", typeFilter == TxType.SEND) { typeFilter = TxType.SEND }
-            TypeChip("Receive", typeFilter == TxType.RECEIVE) { typeFilter = TxType.RECEIVE }
-            TypeChip("Swap", typeFilter == TxType.SWAP) { typeFilter = TxType.SWAP }
-        }
-
-        Spacer(modifier = Modifier.height(4.dp))
-
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            TypeChip("Any status", statusFilter == null) { statusFilter = null }
-            TypeChip("Completed", statusFilter == TxStatus.COMPLETED) { statusFilter = TxStatus.COMPLETED }
-            TypeChip("Pending", statusFilter == TxStatus.PENDING) { statusFilter = TxStatus.PENDING }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(
+                selected = typeFilter == null && statusFilter == null,
+                onClick = { typeFilter = null; statusFilter = null },
+                label = { Text("All") },
+                colors = chipColors()
+            )
+            FilterChip(
+                selected = typeFilter == TxType.SEND,
+                onClick = { typeFilter = if (typeFilter == TxType.SEND) null else TxType.SEND },
+                label = { Text("Sent") },
+                colors = chipColors()
+            )
+            FilterChip(
+                selected = typeFilter == TxType.RECEIVE,
+                onClick = { typeFilter = if (typeFilter == TxType.RECEIVE) null else TxType.RECEIVE },
+                label = { Text("Received") },
+                colors = chipColors()
+            )
+            FilterChip(
+                selected = statusFilter == TxStatus.PENDING,
+                onClick = { statusFilter = if (statusFilter == TxStatus.PENDING) null else TxStatus.PENDING },
+                label = { Text("Pending") },
+                colors = chipColors()
+            )
         }
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -122,19 +131,20 @@ fun ActivityScreen(navController: NavController? = null) {
                     Column {
                         if (filtered.isEmpty()) {
                             Text(
-                                "No transactions match",
+                                text = "No transactions match",
                                 color = GhostSecondaryText,
                                 fontSize = 14.sp,
-                                modifier = Modifier.padding(vertical = 16.dp)
+                                modifier = Modifier.padding(vertical = 24.dp)
                             )
                         } else {
                             filtered.forEach { tx ->
                                 TransactionRow(
                                     tx = tx,
                                     balanceVisible = balanceVisible,
-                                    modifier = Modifier
+                                    modifier = Modifier.clickable {
+                                        navController?.navigate("tx/${tx.id}")
+                                    }
                                 )
-                                // make row clickable via navigation if controller present
                             }
                         }
                     }
@@ -146,16 +156,9 @@ fun ActivityScreen(navController: NavController? = null) {
 }
 
 @Composable
-private fun TypeChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        label = { Text(label, fontSize = 12.sp) },
-        colors = FilterChipDefaults.filterChipColors(
-            selectedContainerColor = GhostPrimaryPurple.copy(alpha = 0.2f),
-            selectedLabelColor = GhostPrimaryPurple,
-            containerColor = GhostCardBackground,
-            labelColor = GhostSecondaryText
-        )
-    )
-}
+private fun chipColors() = FilterChipDefaults.filterChipColors(
+    selectedContainerColor = GhostPrimaryPurple.copy(alpha = 0.2f),
+    selectedLabelColor = GhostPrimaryPurple,
+    containerColor = GhostCardBackground,
+    labelColor = GhostSecondaryText
+)

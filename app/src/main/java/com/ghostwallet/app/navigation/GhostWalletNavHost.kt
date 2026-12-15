@@ -54,14 +54,13 @@ private val bottomNavItems = listOf(
     BottomNavItem(NavDestination.PROFILE, Icons.Outlined.Person)
 )
 
-private val mainRoutes = bottomNavItems.map { it.destination.route }.toSet()
-
 @Composable
 fun GhostWalletNavHost() {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = navBackStackEntry?.destination?.route
-    val showBottomBar = currentRoute in mainRoutes
+    val currentDestination = navBackStackEntry?.destination
+    val route = currentDestination?.route
+    val showBottomBar = route in bottomNavItems.map { it.destination.route }
 
     Scaffold(
         containerColor = GhostBackground,
@@ -73,7 +72,7 @@ fun GhostWalletNavHost() {
                     contentColor = GhostPrimaryText
                 ) {
                     bottomNavItems.forEach { item ->
-                        val selected = navBackStackEntry?.destination?.hierarchy?.any {
+                        val selected = currentDestination?.hierarchy?.any {
                             it.route == item.destination.route
                         } == true
 
@@ -89,12 +88,9 @@ fun GhostWalletNavHost() {
                                 }
                             },
                             icon = {
-                                Icon(
-                                    imageVector = item.icon,
-                                    contentDescription = item.destination.label
-                                )
+                                Icon(item.icon, contentDescription = item.destination.label)
                             },
-                            label = { Text(text = item.destination.label) },
+                            label = { Text(item.destination.label) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = GhostPrimaryPurple,
                                 selectedTextColor = GhostPrimaryPurple,
@@ -113,32 +109,26 @@ fun GhostWalletNavHost() {
             startDestination = NavDestination.HOME.route,
             modifier = Modifier.padding(innerPadding)
         ) {
-            composable(NavDestination.HOME.route) {
-                HomeScreen(navController = navController)
-            }
-            composable(NavDestination.WALLET.route) {
-                WalletScreen(navController = navController)
-            }
-            composable(NavDestination.ACTIVITY.route) {
-                ActivityScreen(navController = navController)
-            }
+            composable(NavDestination.HOME.route) { HomeScreen(navController) }
+            composable(NavDestination.WALLET.route) { WalletScreen(navController) }
+            composable(NavDestination.ACTIVITY.route) { ActivityScreen(navController) }
             composable(NavDestination.CARDS.route) { CardsScreen() }
             composable(NavDestination.PROFILE.route) { ProfileScreen() }
+            composable("send") { SendScreen(navController) }
+            composable("receive") { ReceiveScreen(navController) }
             composable(
-                route = "asset/{assetId}",
+                "asset/{assetId}",
                 arguments = listOf(navArgument("assetId") { type = NavType.StringType })
             ) { backStack ->
                 val id = backStack.arguments?.getString("assetId") ?: return@composable
-                AssetDetailScreen(assetId = id, navController = navController)
+                AssetDetailScreen(id, navController)
             }
-            composable("send") { SendScreen(navController = navController) }
-            composable("receive") { ReceiveScreen(navController = navController) }
             composable(
-                route = "tx/{txId}",
+                "tx/{txId}",
                 arguments = listOf(navArgument("txId") { type = NavType.StringType })
             ) { backStack ->
                 val id = backStack.arguments?.getString("txId") ?: return@composable
-                TransactionDetailScreen(txId = id, navController = navController)
+                TransactionDetailScreen(id, navController)
             }
         }
     }

@@ -81,34 +81,19 @@ fun HomeScreen(navController: NavController? = null) {
                         .size(40.dp)
                         .clip(CircleShape)
                         .background(
-                            Brush.linearGradient(
-                                listOf(GhostPrimaryPurple, GhostAccentPurple)
-                            )
+                            Brush.linearGradient(listOf(GhostPrimaryPurple, GhostAccentPurple))
                         )
                 ) {
                     Text("👻", fontSize = 20.sp)
                 }
                 Spacer(modifier = Modifier.size(12.dp))
                 Column {
-                    Text(
-                        text = "GhostWallet",
-                        color = GhostPrimaryText,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = "Good evening",
-                        color = GhostSecondaryText,
-                        fontSize = 13.sp
-                    )
+                    Text("GhostWallet", color = GhostPrimaryText, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Good evening", color = GhostSecondaryText, fontSize = 13.sp)
                 }
             }
-            IconButton(onClick = { }) {
-                Icon(
-                    imageVector = Icons.Outlined.Notifications,
-                    contentDescription = "Notifications",
-                    tint = GhostSecondaryText
-                )
+            IconButton(onClick = {}) {
+                Icon(Icons.Outlined.Notifications, "Notifications", tint = GhostSecondaryText)
             }
         }
 
@@ -120,10 +105,7 @@ fun HomeScreen(navController: NavController? = null) {
                 .clip(RoundedCornerShape(24.dp))
                 .background(
                     Brush.verticalGradient(
-                        listOf(
-                            GhostCardBackground,
-                            GhostPrimaryPurple.copy(alpha = 0.12f)
-                        )
+                        listOf(GhostCardBackground, GhostPrimaryPurple.copy(alpha = 0.12f))
                     )
                 )
                 .padding(20.dp)
@@ -134,18 +116,11 @@ fun HomeScreen(navController: NavController? = null) {
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "Total balance",
-                        color = GhostSecondaryText,
-                        fontSize = 13.sp
-                    )
-                    IconButton(
-                        onClick = { repo.toggleBalanceVisibility() },
-                        modifier = Modifier.size(32.dp)
-                    ) {
+                    Text("Total balance", color = GhostSecondaryText, fontSize = 13.sp)
+                    IconButton(onClick = { repo.toggleBalanceVisibility() }, modifier = Modifier.size(32.dp)) {
                         Icon(
-                            imageVector = if (balanceVisible) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
-                            contentDescription = "Toggle visibility",
+                            if (balanceVisible) Icons.Outlined.Visibility else Icons.Outlined.VisibilityOff,
+                            "Toggle visibility",
                             tint = GhostSecondaryText,
                             modifier = Modifier.size(20.dp)
                         )
@@ -153,7 +128,7 @@ fun HomeScreen(navController: NavController? = null) {
                 }
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = formatUsd(portfolio.totalUsd, balanceVisible),
+                    formatUsd(portfolio.totalUsd, balanceVisible),
                     color = GhostPrimaryText,
                     fontSize = 34.sp,
                     fontWeight = FontWeight.SemiBold
@@ -161,80 +136,57 @@ fun HomeScreen(navController: NavController? = null) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = formatChange(portfolio.change24hPercent),
+                        formatChange(portfolio.change24hPercent),
                         color = if (portfolio.change24hPercent >= 0) GhostSuccess else GhostError,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium
                     )
-                    Text(
-                        text = "  ·  24h",
-                        color = GhostSecondaryText,
-                        fontSize = 13.sp
-                    )
+                    Text("  ·  24h", color = GhostSecondaryText, fontSize = 13.sp)
                 }
             }
         }
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly
-        ) {
-            QuickActionButton(
-                label = "Send",
-                icon = Icons.Outlined.ArrowUpward,
-                onClick = { navController?.navigate("send") }
-            )
-            QuickActionButton(
-                label = "Receive",
-                icon = Icons.Outlined.ArrowDownward,
-                onClick = { navController?.navigate("receive") }
-            )
-            QuickActionButton(
-                label = "Swap",
-                icon = Icons.Outlined.SwapHoriz,
-                onClick = { navController?.navigate("send") }
-            )
-            QuickActionButton(
-                label = "Add Funds",
-                icon = Icons.Outlined.Add,
-                onClick = { navController?.navigate("receive") }
-            )
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            QuickActionButton("Send", Icons.Outlined.ArrowUpward) {
+                navController?.navigate("send")
+            }
+            QuickActionButton("Receive", Icons.Outlined.ArrowDownward) {
+                navController?.navigate("receive")
+            }
+            QuickActionButton("Swap", Icons.Outlined.SwapHoriz) { }
+            QuickActionButton("Add Funds", Icons.Outlined.Add) {
+                repo.addFunds(100.0)
+            }
         }
 
         Spacer(modifier = Modifier.height(28.dp))
 
-        SectionHeader(
-            title = "Assets",
-            actionLabel = "See all",
-            onAction = { navController?.navigate(NavDestination.WALLET.route) }
-        )
+        SectionHeader("Assets", "See all") {
+            navController?.navigate(NavDestination.WALLET.route)
+        }
         Spacer(modifier = Modifier.height(8.dp))
         GhostCard(modifier = Modifier.fillMaxWidth()) {
             Column {
                 assets.take(5).forEach { asset ->
-                    AssetRow(
-                        asset = asset,
-                        balanceVisible = balanceVisible,
-                        onClick = { navController?.navigate("asset/${asset.id}") }
-                    )
+                    AssetRow(asset, balanceVisible) {
+                        navController?.navigate("asset/${asset.id}")
+                    }
                 }
             }
         }
 
         Spacer(modifier = Modifier.height(28.dp))
 
-        SectionHeader(
-            title = "Recent activity",
-            actionLabel = "See all",
-            onAction = { navController?.navigate(NavDestination.ACTIVITY.route) }
-        )
+        SectionHeader("Recent activity", "See all") {
+            navController?.navigate(NavDestination.ACTIVITY.route)
+        }
         Spacer(modifier = Modifier.height(8.dp))
         GhostCard(modifier = Modifier.fillMaxWidth()) {
             Column {
                 transactions.take(4).forEach { tx ->
-                    TransactionRow(tx = tx, balanceVisible = balanceVisible)
+                    TransactionRow(tx, balanceVisible)
                 }
             }
         }

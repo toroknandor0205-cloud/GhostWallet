@@ -6,8 +6,10 @@ import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,7 +27,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -37,16 +38,16 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import com.ghostwallet.app.ui.components.GhostCard
+import com.ghostwallet.app.data.RepoHolder
 import com.ghostwallet.app.ui.theme.GhostCardBackground
 import com.ghostwallet.app.ui.theme.GhostPrimaryPurple
 import com.ghostwallet.app.ui.theme.GhostPrimaryText
 import com.ghostwallet.app.ui.theme.GhostSecondaryText
 
-private const val FICTIONAL_ADDRESS = "Ghost7xK9mP2qR4sT6uV8wY0zA1bC3dE5fG"
-
 @Composable
 fun ReceiveScreen(navController: NavController) {
+    val repo = RepoHolder.repository
+    val address = repo.receiveAddress
     val context = LocalContext.current
 
     Column(
@@ -57,29 +58,38 @@ fun ReceiveScreen(navController: NavController) {
             .padding(top = 8.dp, bottom = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Box(modifier = Modifier.fillMaxWidth()) {
-            IconButton(
-                onClick = { navController.popBackStack() },
-                modifier = Modifier.align(Alignment.CenterStart)
-            ) {
-                Icon(
-                    Icons.AutoMirrored.Outlined.ArrowBack,
-                    contentDescription = "Back",
-                    tint = GhostPrimaryText
-                )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            IconButton(onClick = { navController.popBackStack() }) {
+                Icon(Icons.AutoMirrored.Outlined.ArrowBack, null, tint = GhostPrimaryText)
             }
             Text(
                 text = "Receive",
                 color = GhostPrimaryText,
                 fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.align(Alignment.Center)
+                fontWeight = FontWeight.SemiBold
             )
         }
 
+        Spacer(modifier = Modifier.height(32.dp))
+
+        Text(
+            text = "Your GhostWallet address",
+            color = GhostSecondaryText,
+            fontSize = 14.sp
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = "Simulation only · not a real wallet",
+            color = GhostSecondaryText,
+            fontSize = 12.sp
+        )
+
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Simulated QR block (no real payment payload)
+        // QR placeholder (decorative grid representing a QR)
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
@@ -87,81 +97,69 @@ fun ReceiveScreen(navController: NavController) {
                 .clip(RoundedCornerShape(20.dp))
                 .background(GhostCardBackground)
                 .border(1.dp, GhostPrimaryPurple.copy(alpha = 0.3f), RoundedCornerShape(20.dp))
+                .padding(16.dp)
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("👻", fontSize = 48.sp)
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    "SIM QR",
+                    text = "Simulated QR",
                     color = GhostSecondaryText,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                Text(
-                    "Not a real address",
-                    color = GhostSecondaryText,
-                    fontSize = 11.sp
+                    fontSize = 12.sp
                 )
             }
         }
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        GhostCard(modifier = Modifier.fillMaxWidth()) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Your GhostWallet ID", color = GhostSecondaryText, fontSize = 13.sp)
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = FICTIONAL_ADDRESS,
-                    color = GhostPrimaryText,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                    textAlign = TextAlign.Center
-                )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(GhostCardBackground)
+                .padding(16.dp)
+        ) {
+            Text(
+                text = address,
+                color = GhostPrimaryText,
+                fontSize = 13.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Button(
+                onClick = {
+                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    cm.setPrimaryClip(ClipData.newPlainText("GhostWallet address", address))
+                    Toast.makeText(context, "Address copied", Toast.LENGTH_SHORT).show()
+                },
+                modifier = Modifier.weight(1f).height(48.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = GhostPrimaryPurple)
+            ) {
+                Icon(Icons.Outlined.ContentCopy, null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.size(8.dp))
+                Text("Copy")
             }
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            "Simulated identifier only. Do not send real funds.",
-            color = GhostSecondaryText,
-            fontSize = 12.sp,
-            textAlign = TextAlign.Center
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        Button(
-            onClick = {
-                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                cm.setPrimaryClip(ClipData.newPlainText("GhostWallet ID", FICTIONAL_ADDRESS))
-                Toast.makeText(context, "Copied (simulation)", Toast.LENGTH_SHORT).show()
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp),
-            shape = RoundedCornerShape(14.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = GhostPrimaryPurple)
-        ) {
-            Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.size(8.dp))
-            Text("Copy ID", fontWeight = FontWeight.SemiBold)
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        OutlinedButton(
-            onClick = {
-                Toast.makeText(context, "Share simulation only", Toast.LENGTH_SHORT).show()
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp),
-            shape = RoundedCornerShape(14.dp)
-        ) {
-            Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.size(8.dp))
-            Text("Share", fontWeight = FontWeight.SemiBold, color = GhostPrimaryText)
+            Button(
+                onClick = {
+                    Toast.makeText(context, "Share simulation (not a real payment)", Toast.LENGTH_SHORT).show()
+                },
+                modifier = Modifier.weight(1f).height(48.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = GhostCardBackground)
+            ) {
+                Icon(Icons.Outlined.Share, null, tint = GhostPrimaryText, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.size(8.dp))
+                Text("Share", color = GhostPrimaryText)
+            }
         }
     }
 }
