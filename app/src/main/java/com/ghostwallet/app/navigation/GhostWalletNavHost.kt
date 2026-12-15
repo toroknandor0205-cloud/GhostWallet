@@ -27,9 +27,12 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.ghostwallet.app.feature.activity.ActivityScreen
+import com.ghostwallet.app.feature.activity.TransactionDetailScreen
 import com.ghostwallet.app.feature.cards.CardsScreen
 import com.ghostwallet.app.feature.home.HomeScreen
 import com.ghostwallet.app.feature.profile.ProfileScreen
+import com.ghostwallet.app.feature.transfer.ReceiveScreen
+import com.ghostwallet.app.feature.transfer.SendScreen
 import com.ghostwallet.app.feature.wallet.AssetDetailScreen
 import com.ghostwallet.app.feature.wallet.WalletScreen
 import com.ghostwallet.app.ui.theme.GhostBackground
@@ -51,12 +54,14 @@ private val bottomNavItems = listOf(
     BottomNavItem(NavDestination.PROFILE, Icons.Outlined.Person)
 )
 
+private val mainRoutes = bottomNavItems.map { it.destination.route }.toSet()
+
 @Composable
 fun GhostWalletNavHost() {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
-    val currentDestination = navBackStackEntry?.destination
-    val showBottomBar = currentDestination?.route in bottomNavItems.map { it.destination.route }
+    val currentRoute = navBackStackEntry?.destination?.route
+    val showBottomBar = currentRoute in mainRoutes
 
     Scaffold(
         containerColor = GhostBackground,
@@ -68,7 +73,7 @@ fun GhostWalletNavHost() {
                     contentColor = GhostPrimaryText
                 ) {
                     bottomNavItems.forEach { item ->
-                        val selected = currentDestination?.hierarchy?.any {
+                        val selected = navBackStackEntry?.destination?.hierarchy?.any {
                             it.route == item.destination.route
                         } == true
 
@@ -114,7 +119,9 @@ fun GhostWalletNavHost() {
             composable(NavDestination.WALLET.route) {
                 WalletScreen(navController = navController)
             }
-            composable(NavDestination.ACTIVITY.route) { ActivityScreen() }
+            composable(NavDestination.ACTIVITY.route) {
+                ActivityScreen(navController = navController)
+            }
             composable(NavDestination.CARDS.route) { CardsScreen() }
             composable(NavDestination.PROFILE.route) { ProfileScreen() }
             composable(
@@ -123,6 +130,15 @@ fun GhostWalletNavHost() {
             ) { backStack ->
                 val id = backStack.arguments?.getString("assetId") ?: return@composable
                 AssetDetailScreen(assetId = id, navController = navController)
+            }
+            composable("send") { SendScreen(navController = navController) }
+            composable("receive") { ReceiveScreen(navController = navController) }
+            composable(
+                route = "tx/{txId}",
+                arguments = listOf(navArgument("txId") { type = NavType.StringType })
+            ) { backStack ->
+                val id = backStack.arguments?.getString("txId") ?: return@composable
+                TransactionDetailScreen(txId = id, navController = navController)
             }
         }
     }

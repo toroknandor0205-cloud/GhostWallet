@@ -69,7 +69,6 @@ fun HomeScreen(navController: NavController? = null) {
             .padding(horizontal = 20.dp)
             .padding(top = 12.dp, bottom = 24.dp)
     ) {
-        // Header
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -104,7 +103,7 @@ fun HomeScreen(navController: NavController? = null) {
                     )
                 }
             }
-            IconButton(onClick = { /* notifications placeholder */ }) {
+            IconButton(onClick = { }) {
                 Icon(
                     imageVector = Icons.Outlined.Notifications,
                     contentDescription = "Notifications",
@@ -115,7 +114,6 @@ fun HomeScreen(navController: NavController? = null) {
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // Main balance card
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -179,7 +177,6 @@ fun HomeScreen(navController: NavController? = null) {
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        // Quick actions
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceEvenly
@@ -187,28 +184,27 @@ fun HomeScreen(navController: NavController? = null) {
             QuickActionButton(
                 label = "Send",
                 icon = Icons.Outlined.ArrowUpward,
-                onClick = { /* Phase 4 */ }
+                onClick = { navController?.navigate("send") }
             )
             QuickActionButton(
                 label = "Receive",
                 icon = Icons.Outlined.ArrowDownward,
-                onClick = { /* Phase 4 */ }
+                onClick = { navController?.navigate("receive") }
             )
             QuickActionButton(
                 label = "Swap",
                 icon = Icons.Outlined.SwapHoriz,
-                onClick = { /* Phase 4 */ }
+                onClick = { navController?.navigate("send") }
             )
             QuickActionButton(
                 label = "Add Funds",
                 icon = Icons.Outlined.Add,
-                onClick = { /* Phase 4 */ }
+                onClick = { navController?.navigate("receive") }
             )
         }
 
         Spacer(modifier = Modifier.height(28.dp))
 
-        // Asset overview
         SectionHeader(
             title = "Assets",
             actionLabel = "See all",
@@ -221,9 +217,7 @@ fun HomeScreen(navController: NavController? = null) {
                     AssetRow(
                         asset = asset,
                         balanceVisible = balanceVisible,
-                        onClick = {
-                            navController?.navigate("asset/${asset.id}")
-                        }
+                        onClick = { navController?.navigate("asset/${asset.id}") }
                     )
                 }
             }
@@ -231,7 +225,6 @@ fun HomeScreen(navController: NavController? = null) {
 
         Spacer(modifier = Modifier.height(28.dp))
 
-        // Recent activity
         SectionHeader(
             title = "Recent activity",
             actionLabel = "See all",
