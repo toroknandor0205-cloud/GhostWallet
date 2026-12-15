@@ -1,6 +1,7 @@
 package com.ghostwallet.app.feature.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -47,7 +47,6 @@ import com.ghostwallet.app.ui.components.SectionHeader
 import com.ghostwallet.app.ui.components.TransactionRow
 import com.ghostwallet.app.ui.components.formatChange
 import com.ghostwallet.app.ui.components.formatUsd
-import com.ghostwallet.app.ui.theme.GhostAccentPurple
 import com.ghostwallet.app.ui.theme.GhostCardBackground
 import com.ghostwallet.app.ui.theme.GhostError
 import com.ghostwallet.app.ui.theme.GhostPrimaryPurple
@@ -77,7 +76,6 @@ fun HomeScreen(navController: NavController? = null) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 GhostLogo(size = 40.dp, corner = 10.dp)
-                // fallback if logo asset missing is handled inside GhostLogo
                 Spacer(modifier = Modifier.size(12.dp))
                 Column {
                     Text("GhostWallet", color = GhostPrimaryText, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
@@ -179,20 +177,14 @@ fun HomeScreen(navController: NavController? = null) {
             Column {
                 transactions.take(4).forEach { tx ->
                     TransactionRow(
-                        tx,
-                        balanceVisible,
-                        modifier = Modifier.clickableTx(navController, tx.id)
+                        tx = tx,
+                        balanceVisible = balanceVisible,
+                        modifier = if (navController != null) {
+                            Modifier.clickable { navController.navigate("tx/${tx.id}") }
+                        } else Modifier
                     )
                 }
             }
         }
     }
-}
-
-private fun Modifier.clickableTx(navController: NavController?, id: String): Modifier {
-    return if (navController != null) {
-        this.then(
-            androidx.compose.foundation.clickable { navController.navigate("tx/$id") }
-        )
-    } else this
 }
