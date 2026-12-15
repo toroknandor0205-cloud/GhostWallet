@@ -36,6 +36,68 @@ jobs:
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
           sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0" || true
 
+      - name: Decode app icon from assets
+        run: |
+          python3 << 'PY'
+          import base64
+          from pathlib import Path
+          b64 = Path("app/src/main/assets/ic_launcher_512.b64").read_text().strip()
+          data = base64.b64decode(b64)
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+          try:
+              from PIL import Image
+              import io
+              im = Image.open(io.BytesIO(data)).convert("RGBA")
+              for folder, size in sizes.items():
+                  out = Path(f"app/src/main/res/{folder}")
+                  out.mkdir(parents=True, exist_ok=True)
+                  im.resize((size, size), Image.Resampling.LANCZOS).save(out / "ic_launcher.png")
+                  im.resize((size, size), Image.Resampling.LANCZOS).save(out / "ic_launcher_round.png")
+              # also foreground for adaptive
+              for folder, size in sizes.items():
+                  out = Path(f"app/src/main/res/{folder}")
+                  im.resize((size, size), Image.Resampling.LANCZOS).save(out / "ic_launcher_foreground.png")
+              print("Icon PNGs written with PIL")
+          except Exception as e:
+              print("PIL unavailable or failed:", e)
+              # fallback: write same bytes to xxxhdpi only
+              out = Path("app/src/main/res/mipmap-xxxhdpi")
+              out.mkdir(parents=True, exist_ok=True)
+              (out / "ic_launcher.png").write_bytes(data)
+              (out / "ic_launcher_round.png").write_bytes(data)
+              (out / "ic_launcher_foreground.png").write_bytes(data)
+              print("Fallback icon written")
+          PY
+          # ensure adaptive XML exists
+          mkdir -p app/src/main/res/mipmap-anydpi-v26
+          cat > app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ic_launcher_background"/>
+              <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+          </adaptive-icon>
+          EOF
+          cat > app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ic_launcher_background"/>
+              <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+          </adaptive-icon>
+          EOF
+          mkdir -p app/src/main/res/values
+          cat > app/src/main/res/values/ic_launcher_background.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#0A0612</color>
+          </resources>
+          EOF
+
       - name: Generate Gradle Wrapper
         run: |
           gradle wrapper --gradle-version 8.9
