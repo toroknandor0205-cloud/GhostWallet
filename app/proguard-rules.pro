@@ -1,0 +1,1 @@
+# GhostWallet ProGuard rules
